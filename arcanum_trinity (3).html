@@ -56,7 +56,7 @@
       bottom: 12px;
       left: 50%;
       transform: translateX(-50%);
-      width: min(96vw, 820px);
+      width: min(96vw, 890px);
       z-index: 20;
     }
 
@@ -103,6 +103,17 @@
       100% { opacity: 1; transform: scale(1) translateY(0); letter-spacing: 0.22em; }
     }
     .cs-text-reveal { animation: csTextReveal 0.65s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+
+    @keyframes burstReadyPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(200, 60, 35, 0.55), inset 0 1px 1px rgba(255,255,255,0.45); }
+      50% { box-shadow: 0 0 18px 4px rgba(255, 217, 102, 0.85), inset 0 1px 2px rgba(255,255,255,0.8); }
+    }
+    .burst-ready {
+      background: linear-gradient(135deg, #c83c23, #d97b30, #b89040) !important;
+      color: #fffdf8 !important;
+      border-color: #ffd966 !important;
+      animation: burstReadyPulse 1.3s ease-in-out infinite;
+    }
 
     /* Tailwind CDN 離線/異常時之關鍵版面保底 */
     .hidden { display: none; }
@@ -190,10 +201,10 @@
   </header>
 
   <!-- 左下角操作提示 -->
-  <div class="hidden sm:flex fixed bottom-24 left-5 z-10 flex-col gap-1 text-[10px] tracking-widest text-white/75 drop-shadow pointer-events-none">
+  <div class="hidden sm:flex fixed bottom-28 left-5 z-10 flex-col gap-1 text-[10px] tracking-widest text-white/75 drop-shadow pointer-events-none">
     <div>WASD / 方向鍵：移動三角陣型</div>
     <div>滑鼠點擊 / 觸控：釋放三位一體集氣連擊</div>
-    <div>空白鍵：揮印抽取術式</div>
+    <div>空白鍵：揮印抽取術式 ｜ E 鍵：釋放合擊奧義</div>
   </div>
 
   <!-- 底部三位一體裝備槽與抽卡控制列 -->
@@ -203,8 +214,13 @@
     </div>
 
     <div class="washi-glass rounded-lg px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
-      <!-- 三位一體裝備槽 -->
+      <!-- 三位一體裝備槽 + 陣型預設組 -->
       <div class="flex items-center gap-2">
+        <div class="flex flex-col gap-1 mr-0.5" title="一鍵切換預設陣型（右鍵或圖鑑內可儲存）">
+          <button data-lo="0" class="lo-btn px-1.5 py-0.5 rounded text-[9px] font-bold border border-[#1C1B19]/20 bg-white/70 hover:bg-white transition">陣一</button>
+          <button data-lo="1" class="lo-btn px-1.5 py-0.5 rounded text-[9px] font-bold border border-[#1C1B19]/20 bg-white/70 hover:bg-white transition">陣二</button>
+          <button data-lo="2" class="lo-btn px-1.5 py-0.5 rounded text-[9px] font-bold border border-[#1C1B19]/20 bg-white/70 hover:bg-white transition">陣三</button>
+        </div>
         <div id="slot0" class="slot-btn w-13 px-2 h-11 rounded border border-[#C83C23] bg-white/80 flex flex-col items-center justify-center cursor-pointer hover:bg-white transition" title="主位光環">
           <span class="text-[8px] tracking-widest text-[#C83C23] font-bold">主位</span>
           <span class="slot-name text-[10px] font-black truncate max-w-[56px]">厚土墨痕</span>
@@ -219,8 +235,8 @@
         </div>
       </div>
 
-      <!-- 數值與蓄力條 -->
-      <div class="flex-1 min-w-[120px] hidden sm:flex flex-col gap-1 px-2">
+      <!-- 數值、蓄力條與合擊奧義能量條 -->
+      <div class="flex-1 min-w-[130px] hidden sm:flex flex-col gap-1 px-1.5">
         <div class="flex justify-between text-[10px] tracking-wider text-[#5C5852]">
           <span>幸運 <strong id="hudLuck" class="text-[#2E6B6E]">1.00x</strong> ｜ 總術力 <strong id="hudAtk" class="text-[#1C1B19]">16</strong></span>
           <span>蓄力 <strong id="hudChargeText" class="tabular-nums">0/10</strong></span>
@@ -228,19 +244,32 @@
         <div class="w-full h-1.5 bg-[#1C1B19]/12 rounded-full overflow-hidden">
           <div id="hudChargeBar" class="h-full bg-gradient-to-r from-[#2E6B6E] via-[#C83C23] to-[#B89040] transition-all duration-200" style="width:0%"></div>
         </div>
+        <div class="flex justify-between items-center text-[9px] tracking-wider text-[#5C5852] mt-0.5">
+          <span>合擊奧義能量</span>
+          <strong id="hudBurstText" class="tabular-nums text-[#C83C23]">0%</strong>
+        </div>
+        <div class="w-full h-1.5 bg-[#1C1B19]/12 rounded-full overflow-hidden">
+          <div id="hudBurstBar" class="h-full bg-gradient-to-r from-[#C83C23] via-[#D97B30] to-[#FFD966] transition-all duration-150" style="width:0%"></div>
+        </div>
       </div>
 
-      <!-- 按鈕群 -->
-      <div class="flex items-center gap-2 ml-auto">
-        <button id="btnAutoEquip" class="px-2.5 py-2 rounded border border-[#2E6B6E]/35 bg-[#2E6B6E]/10 text-[#2E6B6E] text-[11px] font-bold tracking-wider flex items-center gap-1 hover:bg-[#2E6B6E]/20 transition" title="抽到更稀有自動裝備（若開啟「鎖定羈絆」則不會覆蓋）">
+      <!-- 按鈕群：定向祈願、奧義、自動配、自動抽、揮印 -->
+      <div class="flex items-center gap-1.5 ml-auto flex-wrap justify-end">
+        <button id="btnFocusElem" class="px-2.5 py-2 rounded border border-[#B89040]/45 bg-[#B89040]/12 text-[#8C6239] text-[11px] font-bold tracking-wider hover:bg-[#B89040]/22 transition" title="定向祈願：每次抽卡額外消耗 1 星砂，大幅提高該元素出現率（星砂不足自動回退無祈願）">
+          祈願：<span id="focusElemLabel">無</span>
+        </button>
+        <button id="btnBurst" class="px-3 py-2 rounded border border-[#C83C23]/35 bg-[#C83C23]/10 text-[#C83C23] text-[11px] font-black tracking-widest transition cursor-pointer" title="滿 100% 時按 E 或點擊釋放三位一體合擊奧義">
+          奧義 <span class="text-[9px] opacity-80">E</span>
+        </button>
+        <button id="btnAutoEquip" class="px-2 py-2 rounded border border-[#2E6B6E]/35 bg-[#2E6B6E]/10 text-[#2E6B6E] text-[11px] font-bold tracking-wider flex items-center gap-1 hover:bg-[#2E6B6E]/20 transition" title="抽到更稀有自動裝備（若開啟「鎖定羈絆」則不會覆蓋）">
           <span id="autoEquipDot" class="w-1.5 h-1.5 rounded-full bg-[#2E6B6E]"></span>
           <span>自動配</span>
         </button>
-        <button id="btnAutoRoll" class="px-3 py-2 rounded border border-[#1C1B19]/20 bg-white/75 text-xs font-bold tracking-widest flex items-center gap-1.5 hover:bg-white transition">
+        <button id="btnAutoRoll" class="px-2.5 py-2 rounded border border-[#1C1B19]/20 bg-white/75 text-xs font-bold tracking-widest flex items-center gap-1.5 hover:bg-white transition">
           <span id="autoRollDot" class="w-2 h-2 rounded-full bg-[#6B6862]/40"></span>
           <span id="autoRollLabel">自動抽</span>
         </button>
-        <button id="btnRoll" class="stamp-btn rounded px-6 py-2 text-sm font-black tracking-[0.28em] cursor-pointer">揮印</button>
+        <button id="btnRoll" class="stamp-btn rounded px-5 py-2 text-sm font-black tracking-[0.26em] cursor-pointer">揮印</button>
       </div>
     </div>
   </footer>
@@ -437,8 +466,16 @@
       ink: 0, shards: 0, cores: 0, dust: 0,
       wave: 1, totalRolls: 0, pity: 0,
       charge: 0, surgeReady: false,
+      burstEnergy: 0, // 0..100 三位一體合擊能量
       inventory: { ink: 1 },
       equipped: ['ink', null, null],
+      loadouts: [
+        ['ink', null, null],
+        [null, null, null],
+        [null, null, null],
+      ],
+      activeLoadout: -1,
+      focusElem: 'none', // 'none' | 'fire' | 'water' | 'wood' | 'metal' | 'earth' | 'void'
       upgrades: { ...DEFAULT_UPGRADES },
       artifacts: {},
       autoCruise: true,
@@ -500,6 +537,10 @@
           state.inventory = { ink: 1, ...(parsed.inventory || {}) };
           state.artifacts = { ...(parsed.artifacts || {}) };
           if (!Array.isArray(state.equipped) || state.equipped.length !== 3) state.equipped = ['ink', null, null];
+          if (!Array.isArray(state.loadouts) || state.loadouts.length !== 3) {
+            state.loadouts = [['ink', null, null], [null, null, null], [null, null, null]];
+          }
+          state.burstEnergy = Math.max(0, Math.min(100, Number(state.burstEnergy) || 0));
           state.autoRoll = false;
           state.isAdmin = false;
         }
@@ -574,9 +615,12 @@
         state.playerName = '無名術士';
         state.ink = 0; state.shards = 0; state.cores = 0; state.dust = 0;
         state.wave = 1; state.totalRolls = 0; state.pity = 0;
-        state.charge = 0; state.surgeReady = false;
+        state.charge = 0; state.surgeReady = false; state.burstEnergy = 0;
         state.inventory = { ink: 1 };
         state.equipped = ['ink', null, null];
+        state.loadouts = [['ink', null, null], [null, null, null], [null, null, null]];
+        state.activeLoadout = -1;
+        state.focusElem = 'none';
         state.upgrades = { ...DEFAULT_UPGRADES };
         state.artifacts = {};
         state.lockSynergy = false;
@@ -691,8 +735,8 @@
     const MAX_TEXTS = 36;
 
     let cw = window.innerWidth, ch = window.innerHeight, dpr = Math.min(window.devicePixelRatio || 1, 2);
-    let t = 0, shakeMag = 0;
-
+    let t = 0, shakeMag = 0, hitStopTimer = 0;
+    let burstFlash = { active: false, color: '#FFD966', alpha: 0, title: '', timer: 0 };
     const player = { x: 0, y: 0 };
     const keys = {};
     const mouse = { x: 0, y: 0, down: false };
@@ -1341,7 +1385,7 @@
       if (!target || !enemies.includes(target)) return;
       target.hp -= dmg;
       target.hitFlash = 5;
-
+      state.burstEnergy = Math.min(100, state.burstEnergy + (isCrit ? 2.6 : 1.4));
       // 三槽羈絆濺射傷害 + 副目標能量弧線回饋
       if (splash && enemies.length > 1) {
         const splashDmg = Math.floor(dmg * 0.35);
@@ -1407,6 +1451,7 @@
         defeated.forEach(d => {
           state.ink += Math.floor((14 + state.wave * 7) * (d.isBoss ? 6 : 1) * getInkMult());
           state.shards += d.isBoss ? 8 : (1 + Math.floor(state.wave / 7));
+          state.burstEnergy = Math.min(100, state.burstEnergy + (d.isBoss ? 28 : 10));
           if (d.isBoss) {
             state.cores += 1 + Math.floor(state.wave / 12);
             state.dust += 8;
@@ -1425,40 +1470,121 @@
       }
     }
 
+    // 三位一體合擊奧義 (Trinity Burst)
+    function triggerTrinityBurst() {
+      if (state.burstEnergy < 100 || enemies.length === 0) {
+        if (enemies.length > 0) showToast(`奧義能量不足（${Math.floor(state.burstEnergy)}%）`, '#8C6239', 1300);
+        return;
+      }
+      state.burstEnergy = 0;
+      const elems = state.equipped.map(id => getF(id)?.elem).filter(Boolean);
+      const unique = [...new Set(elems)];
+
+      let burstName = '三位齊射・破陣';
+      let burstMult = 6.5;
+      let burstColor = '#FFD966';
+
+      if (elems.length === 3 && unique.length === 1) {
+        burstName = `神域降臨・${ELEMENTS[unique[0]].label}天極`;
+        burstMult = 11.5;
+        burstColor = ELEMENTS[unique[0]].glow;
+      } else if (elems.includes('fire') && elems.includes('water')) {
+        burstName = '水火既濟・沸騰領域';
+        burstMult = 9.5;
+        burstColor = '#FF9B4A';
+      } else if (elems.includes('metal') && elems.includes('wood')) {
+        burstName = '金木交鋒・萬劍歸宗';
+        burstMult = 10.2;
+        burstColor = '#FFF0A6';
+      } else if (elems.includes('void')) {
+        burstName = '太初星爆・萬象歸墟';
+        burstMult = 12.8;
+        burstColor = '#FFD966';
+      }
+
+      hitStopTimer = 0.055; // 短暫微停頓增加打擊感
+      if (state.shakeEnabled) shakeMag = Math.max(shakeMag, 16);
+      burstFlash = { active: true, color: burstColor, alpha: 0.65, title: burstName, timer: 1.05 };
+      playUnlockBell();
+      showToast(`【奧義釋放】${burstName}`, burstColor, 2000);
+
+      const totalPower = Math.max(40, getTotalAtk());
+      const dmg = Math.floor(totalPower * burstMult);
+
+      // 對全場神獸造成巨額合擊傷害與滿屏衝擊波/斬擊
+      [...enemies].forEach(e => {
+        rings.push({ x: e.x, y: e.y, r: 10, maxR: 220, color: burstColor, alpha: 1.0, lw: 6 });
+        for (let i = 0; i < 4; i++) {
+          slashes.push({ x: e.x, y: e.y, angle: (Math.PI * i) / 4 + Math.random() * 0.3, len: 190, color: i % 2 === 0 ? '#FFFFFF' : burstColor, life: 0, maxLife: 0.35 });
+        }
+        applyDamage(e, dmg, burstColor, '#FFFFFF', true, false);
+      });
+      updateUI();
+      scheduleSave(300);
+    }
+
+    // 陣型預設組儲存 / 切換
+    function saveLoadout(idx) {
+      state.loadouts[idx] = [...state.equipped];
+      state.activeLoadout = idx;
+      playTone(587, 0.1, 0.05);
+      showToast(`已儲存至「陣${['一', '二', '三'][idx]}」`, '#2E6B6E', 1600);
+      updateUI();
+      if (state.drawer === 'codex') renderDrawer();
+      scheduleSave(300);
+    }
+
+    function applyLoadout(idx) {
+      const preset = state.loadouts[idx];
+      if (!preset || preset.every(id => !id)) {
+        saveLoadout(idx);
+        return;
+      }
+      state.equipped = preset.map(id => (id && (state.inventory[id] || 0) > 0) ? id : null);
+      if (state.equipped.every(id => !id)) state.equipped[0] = 'ink';
+      state.activeLoadout = idx;
+      if (state.autoEquipBest) {
+        state.autoEquipBest = false;
+        showToast(`已切換至「陣${['一', '二', '三'][idx]}」（已暫停自動配）`, '#2E6B6E', 2000);
+      } else {
+        showToast(`已切換至「陣${['一', '二', '三'][idx]}」`, '#2E6B6E', 1600);
+      }
+      playTone(659, 0.1, 0.05);
+      updateUI();
+      if (state.drawer === 'codex') renderDrawer();
+      scheduleSave(300);
+    }
+
+    // 定向祈願元素循環切換
+    const FOCUS_ORDER = ['none', 'fire', 'water', 'wood', 'metal', 'earth', 'void'];
+    function cycleFocusElem() {
+      const idx = FOCUS_ORDER.indexOf(state.focusElem);
+      state.focusElem = FOCUS_ORDER[(idx + 1) % FOCUS_ORDER.length];
+      playTone(523, 0.08, 0.05);
+      const lbl = state.focusElem === 'none' ? '無（免費）' : `${ELEMENTS[state.focusElem].label}（1星砂/抽）`;
+      showToast(`定向祈願：${lbl}`, state.focusElem === 'none' ? '#5C5852' : ELEMENTS[state.focusElem].color, 1800);
+      updateUI();
+      if (state.drawer === 'codex') renderDrawer();
+      scheduleSave(300);
+    }
+
     // =========================================================================
     // 8. 邏輯更新 update(dt) 與畫面繪製 render() 分離架構
     // =========================================================================
     let positions = [{ x: 0, y: 0 }, { x: 0, y: 0 }, { x: 0, y: 0 }];
 
     function update(dt) {
+      // Hit-stop 微停頓：保留視覺震動與奧義文字淡出，暫停單位推進
+      if (hitStopTimer > 0) {
+        hitStopTimer = Math.max(0, hitStopTimer - dt);
+        return;
+      }
       t += dt;
 
-      // 更新背景光塵（真實 dt）
-      motes.forEach(m => {
-        m.x += (m.vx + Math.sin(t + m.phase) * 8) * dt;
-        m.y += m.vy * dt;
-        if (m.y < -10) { m.y = ch + 10; m.x = Math.random() * cw; }
-        if (m.x < -10) m.x = cw + 10;
-        if (m.x > cw + 10) m.x = -10;
-      });
-
-      // 震動衰減
-      if (state.shakeEnabled && shakeMag > 0.1) shakeMag *= 0.86;
-      else shakeMag = 0;
-
-      // 玩家移動 / 自動巡航
-      let dx = 0, dy = 0;
-      if (keys['KeyW'] || keys['ArrowUp']) dy -= 1;
-      if (keys['KeyS'] || keys['ArrowDown']) dy += 1;
-      if (keys['KeyA'] || keys['ArrowLeft']) dx -= 1;
-      if (keys['KeyD'] || keys['ArrowRight']) dx += 1;
-      if (dx || dy) {
-        const l = Math.hypot(dx, dy);
-        player.x += (dx / l) * 290 * dt;
-        player.y += (dy / l) * 290 * dt;
-      } else if (state.autoCruise) {
-        player.x += (cw / 2 + Math.sin(t * 0.65) * Math.min(160, cw * 0.2) - player.x) * 2.2 * dt;
-        player.y += (ch * 0.63 + Math.cos(t * 0.9) * 22 - player.y) * 2.2 * dt;
+      if (burstFlash.active) {
+        burstFlash.timer -= dt;
+        burstFlash.alpha = Math.max(0, burstFlash.alpha - dt * 1.4);
+        if (burstFlash.timer <= 0) burstFlash.active = false;
       }
       player.x = Math.max(95, Math.min(cw - 95, player.x));
       player.y = Math.max(150, Math.min(ch - 140, player.y));
@@ -1626,7 +1752,25 @@
 
       ctx.restore();
 
-      // 8. 首抽過場動畫 Canvas
+      // 8. 合擊奧義全螢幕閃光與標題演出
+      if (burstFlash.active) {
+        ctx.save();
+        if (burstFlash.alpha > 0.01) {
+          ctx.fillStyle = hexToRgba(burstFlash.color, burstFlash.alpha * 0.35);
+          ctx.fillRect(0, 0, cw, ch);
+        }
+        ctx.globalAlpha = Math.min(1, burstFlash.timer * 1.6);
+        ctx.font = '900 32px "Noto Serif TC", serif';
+        ctx.textAlign = 'center';
+        ctx.strokeStyle = '#1C1B19';
+        ctx.lineWidth = 6;
+        ctx.strokeText(burstFlash.title, cw / 2, ch * 0.42);
+        ctx.fillStyle = '#FFFDF8';
+        ctx.fillText(burstFlash.title, cw / 2, ch * 0.42);
+        ctx.restore();
+      }
+
+      // 9. 首抽過場動畫 Canvas
       if (cutscene.active && cutscene.formula) {
         csCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
         const cf = cutscene.formula;
@@ -1649,16 +1793,22 @@
     }
 
     // =========================================================================
-    // 9. RNG 抽卡、首抽過場與動態排程自動抽
+    // 9. RNG 抽卡（含定向祈願加成與星砂不足自動回退）
     // =========================================================================
-    function pickFormula(luck) {
+    function pickFormula(luck, focusElem = 'none') {
       if (state.pity + 1 >= getPityCap()) {
-        const pool = FORMULAS.filter(x => x.odds >= 160);
-        return pool[Math.floor(Math.random() * Math.min(3, pool.length))];
+        const pool = FORMULAS.filter(x => x.odds >= 160 && (focusElem === 'none' || x.elem === focusElem));
+        const finalPool = pool.length > 0 ? pool : FORMULAS.filter(x => x.odds >= 160);
+        return finalPool[Math.floor(Math.random() * Math.min(3, finalPool.length))];
       }
       const sorted = [...FORMULAS].sort((a, b) => b.odds - a.odds);
       for (const f of sorted) {
-        if (Math.random() < Math.min(0.85, luck / f.odds)) return f;
+        const boost = (focusElem !== 'none' && f.elem === focusElem) ? 3.2 : 1.0;
+        if (Math.random() < Math.min(0.88, (luck * boost) / f.odds)) return f;
+      }
+      if (focusElem !== 'none') {
+        const fallback = FORMULAS.find(f => f.elem === focusElem);
+        if (fallback && Math.random() < 0.65) return fallback;
       }
       return FORMULAS[0];
     }
@@ -1668,7 +1818,19 @@
       if (state.surgeReady) { luck *= 2.5; state.surgeReady = false; state.charge = 0; surge = true; }
       else if (manual) { state.charge = Math.min(10, state.charge + 1); if (state.charge >= 10) state.surgeReady = true; }
 
-      const f = pickFormula(luck);
+      // 定向祈願扣星砂（星砂不足自動免費回退無祈願，絕不中斷自動抽）
+      let usedFocus = 'none';
+      if (state.focusElem !== 'none') {
+        if (state.dust >= 1) {
+          state.dust -= 1;
+          usedFocus = state.focusElem;
+        } else {
+          state.focusElem = 'none';
+          showToast('星砂不足，已自動回退為無祈願', '#8C6239', 1600);
+        }
+      }
+
+      const f = pickFormula(luck, usedFocus);
       const isFirstTime = !state.inventory[f.id];
       state.totalRolls++;
       if (f.odds >= 160) state.pity = 0; else state.pity++;
@@ -1677,7 +1839,8 @@
       maybeAutoEquip(f);
 
       playTone(392 + Math.log2(f.odds) * 26, 0.14, 0.06);
-      showToast(`${surge ? '[神來一筆] ' : ''}${isFirstTime ? '[新解鎖] ' : ''}獲得：${f.name} (1/${f.odds.toLocaleString()})`, f.color);
+      const focusTag = usedFocus !== 'none' ? `[祈願${ELEMENTS[usedFocus].label}] ` : '';
+      showToast(`${surge ? '[神來一筆] ' : ''}${focusTag}${isFirstTime ? '[新解鎖] ' : ''}獲得：${f.name} (1/${f.odds.toLocaleString()})`, f.color);
 
       if (isFirstTime && f.odds >= 8) triggerCutscene(f);
       updateUI(); scheduleSave();
@@ -1737,27 +1900,32 @@
       document.getElementById('hudChargeText').textContent = state.surgeReady ? '已蓄滿' : `${state.charge}/10`;
       document.getElementById('hudChargeBar').style.width = `${state.charge * 10}%`;
 
-      const synergy = getTrinitySynergy();
-      const synTag = document.getElementById('hudSynergyTag');
-      if (synergy.label) {
-        synTag.textContent = synergy.label;
-        synTag.classList.remove('hidden');
-      } else {
-        synTag.classList.add('hidden');
+      // 合擊奧義能量條與按鈕發光狀態
+      const bPct = Math.floor(state.burstEnergy);
+      const bBar = document.getElementById('hudBurstBar');
+      const bTxt = document.getElementById('hudBurstText');
+      const bBtn = document.getElementById('btnBurst');
+      if (bBar) bBar.style.width = `${bPct}%`;
+      if (bTxt) bTxt.textContent = bPct >= 100 ? '已滿！' : `${bPct}%`;
+      if (bBtn) bBtn.classList.toggle('burst-ready', bPct >= 100);
+
+      // 定向祈願按鈕文字與顏色
+      const fLbl = document.getElementById('focusElemLabel');
+      if (fLbl) {
+        if (state.focusElem === 'none') {
+          fLbl.textContent = '無';
+          fLbl.style.color = '';
+        } else {
+          fLbl.textContent = ELEMENTS[state.focusElem].label;
+          fLbl.style.color = ELEMENTS[state.focusElem].color;
+        }
       }
 
-      document.getElementById('shakeDot').className = state.shakeEnabled
-        ? 'w-2 h-2 rounded-full bg-[#B89040]'
-        : 'w-2 h-2 rounded-full bg-[#6B6862]/40';
-      document.getElementById('autoEquipDot').className = state.autoEquipBest
-        ? 'w-1.5 h-1.5 rounded-full bg-[#2E6B6E]'
-        : 'w-1.5 h-1.5 rounded-full bg-[#6B6862]/40';
-
-      [0, 1, 2].forEach(i => {
-        const el = document.getElementById('slot' + i);
-        const f = getF(state.equipped[i]);
-        el.querySelector('.slot-name').textContent = f ? f.name : '空';
-        el.querySelector('.slot-name').style.color = f ? f.color : '#8C8880';
+      // 陣型預設按鈕高亮
+      document.querySelectorAll('.lo-btn').forEach(btn => {
+        const idx = parseInt(btn.dataset.lo);
+        const active = state.activeLoadout === idx;
+        btn.className = `lo-btn px-1.5 py-0.5 rounded text-[9px] font-bold border transition ${active ? 'bg-[#1E1D1B] text-white border-[#1E1D1B]' : 'border-[#1C1B19]/20 bg-white/70 hover:bg-white'}`;
       });
     }
 
@@ -1821,7 +1989,24 @@
             <span class="text-[10px] font-bold ${synergy.label ? 'text-[#C83C23]' : 'text-[#5C5852]'}">${synergy.label ? `共鳴：${synergy.label} (×${synergy.dmgMult.toFixed(2)})` : '三同系 / 火+水 / 金+木 / 萬象'}</span>
             <button id="btnLockSynergy" class="px-2 py-0.5 rounded text-[10px] font-bold border shrink-0 ${state.lockSynergy ? 'bg-[#C83C23] text-white border-[#C83C23]' : 'bg-white text-[#5C5852] border-[#1C1B19]/20'}">${state.lockSynergy ? '已鎖定羈絆' : '鎖定羈絆'}</button>
           </div>
-          <div class="flex flex-wrap gap-1 pt-1">
+          <div class="border-t border-[#1C1B19]/10 pt-1.5 flex flex-col gap-1">
+            <div class="text-[10px] font-bold text-[#5C5852]">陣型預設組（左鍵套用／點「存」覆寫）</div>
+            <div class="grid grid-cols-3 gap-1">
+              ${[0, 1, 2].map(i => `
+                <div class="flex rounded overflow-hidden border border-[#1C1B19]/15">
+                  <button data-lo-apply="${i}" class="lo-apply flex-1 py-1 text-[10px] font-bold ${state.activeLoadout === i ? 'bg-[#1E1D1B] text-white' : 'bg-white hover:bg-[#F6F3EC]'}">陣${['一','二','三'][i]}</button>
+                  <button data-lo-save="${i}" class="lo-save px-1.5 py-1 text-[9px] font-bold bg-[#2E6B6E]/12 text-[#2E6B6E] hover:bg-[#2E6B6E] hover:text-white border-l border-[#1C1B19]/10">存</button>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+          <div class="border-t border-[#1C1B19]/10 pt-1.5 flex flex-wrap items-center gap-1">
+            <span class="text-[10px] font-bold text-[#8C6239] mr-1">定向祈願(1砂)：</span>
+            ${[['none', '無'], ['fire', '火'], ['water', '水'], ['wood', '木'], ['metal', '金'], ['earth', '土'], ['void', '萬']].map(([k, lbl]) =>
+              `<button data-wish="${k}" class="wish-btn px-1.5 py-0.5 rounded text-[10px] font-bold border ${state.focusElem === k ? 'bg-[#B89040] text-white border-[#B89040]' : 'bg-white border-[#1C1B19]/15'}">${lbl}</button>`
+            ).join('')}
+          </div>
+          <div class="flex flex-wrap gap-1 pt-1 border-t border-[#1C1B19]/10">
             ${[['all', '全部'], ['owned', '已解鎖'], ['fire', '火'], ['water', '水'], ['wood', '木'], ['metal', '金'], ['earth', '土'], ['void', '萬']].map(([k, lbl]) =>
               `<button data-f="${k}" class="codex-filter px-2 py-0.5 rounded text-[10px] font-bold border ${state.codexFilter === k ? 'bg-[#1E1D1B] text-white border-[#1E1D1B]' : 'bg-white border-[#1C1B19]/15'}">${lbl}</button>`
             ).join('')}
@@ -1832,6 +2017,18 @@
           state.lockSynergy = !state.lockSynergy;
           renderDrawer(); scheduleSave(300);
         };
+        pityBar.querySelectorAll('.lo-apply').forEach(btn => {
+          btn.onclick = () => applyLoadout(parseInt(btn.dataset.loApply));
+        });
+        pityBar.querySelectorAll('.lo-save').forEach(btn => {
+          btn.onclick = () => saveLoadout(parseInt(btn.dataset.loSave));
+        });
+        pityBar.querySelectorAll('.wish-btn').forEach(btn => {
+          btn.onclick = () => {
+            state.focusElem = btn.dataset.wish;
+            updateUI(); renderDrawer(); scheduleSave(300);
+          };
+        });
         pityBar.querySelectorAll('.codex-filter').forEach(btn => {
           btn.onclick = () => { state.codexFilter = btn.dataset.f; renderDrawer(); };
         });
@@ -1953,6 +2150,12 @@
     // =========================================================================
     document.getElementById('btnRoll').onclick = () => rollFormula(true);
     document.getElementById('btnAutoRoll').onclick = toggleAutoRoll;
+    document.getElementById('btnBurst').onclick = triggerTrinityBurst;
+    document.getElementById('btnFocusElem').onclick = cycleFocusElem;
+    document.querySelectorAll('.lo-btn').forEach(b => {
+      b.onclick = () => applyLoadout(parseInt(b.dataset.lo));
+      b.oncontextmenu = e => { e.preventDefault(); saveLoadout(parseInt(b.dataset.lo)); };
+    });
     document.getElementById('btnAutoEquip').onclick = () => {
       state.autoEquipBest = !state.autoEquipBest;
       if (state.autoEquipBest && !state.lockSynergy) applyAutoEquipTop3();
@@ -2047,8 +2250,11 @@
 
     window.addEventListener('keydown', e => {
       keys[e.code] = true;
-      if (e.code === 'Space' && document.activeElement.tagName !== 'INPUT') {
+      if (document.activeElement.tagName === 'INPUT') return;
+      if (e.code === 'Space') {
         e.preventDefault(); rollFormula(true);
+      } else if (e.code === 'KeyE') {
+        e.preventDefault(); triggerTrinityBurst();
       }
     });
     window.addEventListener('keyup', e => { keys[e.code] = false; });
